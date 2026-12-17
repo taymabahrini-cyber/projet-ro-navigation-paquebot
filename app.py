@@ -36,6 +36,7 @@ h2, h3 { color: #0b3c5d; border-left: 6px solid #1d8fa8; padding-left: 12px; mar
 
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #06233d, #0b3c5d); }
 [data-testid="stSidebar"] h2, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p { color: #e8f6fa; }
+[data-testid="stSidebar"] [data-testid="stAlert"] * { color: #0b3c5d !important; }
 
 [data-testid="stAlert"] { border-radius: 12px; }
 iframe, [data-testid="stDataFrame"] { border-radius: 14px; }
