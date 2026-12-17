@@ -50,11 +50,23 @@ iframe, [data-testid="stDataFrame"] { border-radius: 14px; }
   <span class="badge">Optimisation NetworkX</span>
 </div>
 """, unsafe_allow_html=True)
+try:
+    uri = st.secrets["neo4j"]["uri"]
+    user = st.secrets["neo4j"]["user"]
+    pwd = st.secrets["neo4j"]["password"]
+    auto = True
+except Exception:
+    uri = user = pwd = ""
+    auto = False
+
 with st.sidebar:
     st.header("Connexion Neo4j")
-    uri = st.text_input("URI")
-    user = st.text_input("Utilisateur")
-    pwd = st.text_input("Mot de passe", type="password")
+    if auto:
+        st.success("Connecté à la base Neo4j de l'application.")
+    else:
+        uri = st.text_input("URI")
+        user = st.text_input("Utilisateur")
+        pwd = st.text_input("Mot de passe", type="password")
 
 if not (uri and user and pwd):
     st.info("Saisis tes identifiants Neo4j dans le panneau de gauche.")
