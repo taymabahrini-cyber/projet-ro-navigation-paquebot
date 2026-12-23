@@ -1,0 +1,245 @@
+{
+  "date_export": "23/12/2026 à 14:27",
+  "navire": [
+    {
+      "p": {
+        "vague_limite_m": 3.0,
+        "titre": "MSC Splendida",
+        "imo": "9359806",
+        "source": "Wikipedia, MSC Cruises, CruiseMapper, CruiseLobster (consultés le 12/12/2026)",
+        "nom": "MSC Splendida",
+        "v_max_kn": 22.87,
+        "fuel_type": "HFO (à confirmer)",
+        "class": "Fantasia",
+        "ship_id": "S1",
+        "v_min": 14.0,
+        "passengers": 4363,
+        "v_service_kn": 21.0,
+        "hotel_load_t_h": 0.0,
+        "beam_m": 37.92,
+        "v_min_kn": 14.0,
+        "tirant_eau_m": 8.7,
+        "longueur_m": 333.33,
+        "gross_tonnage": 137936,
+        "v_max": 22.87,
+        "fuel_calibration": "[estimé : 250 t/j (ordre de grandeur publié, CruiseHive) à 21 kn]",
+        "draft_m": 8.7,
+        "name": "MSC Splendida",
+        "co2_factor": 3.114,
+        "fuel_coeff_k": 0.001124788539754526,
+        "length_m": 333.33
+      }
+    }
+  ],
+  "ports": [
+    {
+      "nom": "Marseille",
+      "lat": 43.34,
+      "lon": 5.33
+    },
+    {
+      "nom": "Barcelone",
+      "lat": 41.35,
+      "lon": 2.18
+    },
+    {
+      "nom": "Palma",
+      "lat": 39.55,
+      "lon": 2.63
+    },
+    {
+      "nom": "La Goulette",
+      "lat": 36.81,
+      "lon": 10.31
+    },
+    {
+      "nom": "Naples",
+      "lat": 40.84,
+      "lon": 14.27
+    }
+  ],
+  "zones": [
+    {
+      "zone": "Golfe de Tunis",
+      "lat": 36.88,
+      "lon": 10.46,
+      "vague": 1.72,
+      "vent": 24.8
+    },
+    {
+      "zone": "Nord d'Annaba",
+      "lat": 38.1,
+      "lon": 7.43,
+      "vague": 4.66,
+      "vent": 29.0
+    },
+    {
+      "zone": "Sud-est Baléares",
+      "lat": 38.65,
+      "lon": 5.07,
+      "vague": 3.42,
+      "vent": 26.9
+    },
+    {
+      "zone": "Nord-ouest Sicile",
+      "lat": 38.8,
+      "lon": 12.3,
+      "vague": 2.58,
+      "vent": 23.5
+    },
+    {
+      "zone": "Baie de Palma",
+      "lat": 39.46,
+      "lon": 2.63,
+      "vague": 2.46,
+      "vent": 18.5
+    },
+    {
+      "zone": "Baie de Naples",
+      "lat": 40.79,
+      "lon": 14.21,
+      "vague": 1.62,
+      "vent": 15.1
+    },
+    {
+      "zone": "Large de Barcelone",
+      "lat": 41.29,
+      "lon": 2.21,
+      "vague": 1.48,
+      "vent": 9.3
+    },
+    {
+      "zone": "Large de Rome",
+      "lat": 41.5,
+      "lon": 12.0,
+      "vague": 1.96,
+      "vent": 24.1
+    },
+    {
+      "zone": "Canal de Corse",
+      "lat": 42.3,
+      "lon": 10.0,
+      "vague": 2.0,
+      "vent": 28.5
+    },
+    {
+      "zone": "Golfe du Lion",
+      "lat": 42.54,
+      "lon": 3.96,
+      "vague": 2.38,
+      "vent": 33.9
+    },
+    {
+      "zone": "Nord-ouest Corse",
+      "lat": 43.0,
+      "lon": 8.0,
+      "vague": 2.02,
+      "vent": 28.1
+    },
+    {
+      "zone": "Rade de Marseille",
+      "lat": 43.29,
+      "lon": 5.38,
+      "vague": 1.82,
+      "vent": 18.6
+    }
+  ],
+  "regles": [
+    {
+      "troncon": "L1 Marseille → Barcelone",
+      "regle": "Limite soufre (ECA)"
+    },
+    {
+      "troncon": "L1 Marseille → Barcelone",
+      "regle": "Quotas CO2 (EU ETS)"
+    },
+    {
+      "troncon": "L2 Barcelone → Palma",
+      "regle": "Limite soufre (ECA)"
+    },
+    {
+      "troncon": "L2 Barcelone → Palma",
+      "regle": "Quotas CO2 (EU ETS)"
+    },
+    {
+      "troncon": "L3 Palma → La Goulette",
+      "regle": "Limite soufre (ECA)"
+    },
+    {
+      "troncon": "L3 Palma → La Goulette",
+      "regle": "Quotas CO2 (EU ETS)"
+    },
+    {
+      "troncon": "L4 La Goulette → Naples",
+      "regle": "Limite soufre (ECA)"
+    },
+    {
+      "troncon": "L4 La Goulette → Naples",
+      "regle": "Quotas CO2 (EU ETS)"
+    },
+    {
+      "troncon": "L5 Naples → Marseille",
+      "regle": "Limite soufre (ECA)"
+    },
+    {
+      "troncon": "L5 Naples → Marseille",
+      "regle": "Quotas CO2 (EU ETS)"
+    }
+  ],
+  "noeuds": [
+    {
+      "type": "WeatherZone",
+      "nombre": 12
+    },
+    {
+      "type": "Port",
+      "nombre": 5
+    },
+    {
+      "type": "Leg",
+      "nombre": 5
+    },
+    {
+      "type": "Regulation",
+      "nombre": 2
+    },
+    {
+      "type": "Route",
+      "nombre": 1
+    },
+    {
+      "type": "Ship",
+      "nombre": 1
+    }
+  ],
+  "relations": [
+    {
+      "relation": "CROSSES",
+      "nombre": 17
+    },
+    {
+      "relation": "SUBJECT_TO",
+      "nombre": 10
+    },
+    {
+      "relation": "DEPARTS_FROM",
+      "nombre": 5
+    },
+    {
+      "relation": "ARRIVES_AT",
+      "nombre": 5
+    },
+    {
+      "relation": "HAS_LEG",
+      "nombre": 5
+    },
+    {
+      "relation": "APPLIES_TO",
+      "nombre": 2
+    },
+    {
+      "relation": "FOLLOWS",
+      "nombre": 1
+    }
+  ]
+}

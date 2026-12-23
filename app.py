@@ -1,5 +1,7 @@
 import ast
 import html
+import json
+import time
 import folium
 import pandas as pd
 import streamlit as st
@@ -76,36 +78,86 @@ if not auto:
         user = st.text_input("Utilisateur", key="user")
         pwd = st.text_input("Mot de passe", type="password", key="pwd")
 
-if not (uri and user and pwd):
-    st.info("Ouvre « Connexion Neo4j » dans le panneau de gauche et saisis tes identifiants.")
-    st.stop()
+REQUETES = {
+    "navire": "MATCH (s:Ship) RETURN properties(s) AS p",
+    "ports": "MATCH (p:Port) RETURN p.titre AS nom, p.lat AS lat, p.lon AS lon",
+    "zones": """MATCH (z:WeatherZone) RETURN z.titre AS zone, z.lat AS lat,
+                z.lon AS lon, z.vague_max AS vague, z.vent_max AS vent""",
+    "regles": """MATCH (l:Leg)-[:SUBJECT_TO]->(r:Regulation)
+                 RETURN l.titre AS troncon, r.titre AS regle ORDER BY troncon""",
+    "noeuds": "MATCH (n) RETURN labels(n)[0] AS type, count(n) AS nombre ORDER BY nombre DESC",
+    "relations": "MATCH ()-[r]->() RETURN type(r) AS relation, count(r) AS nombre ORDER BY nombre DESC",
+}
 
-@st.cache_resource
-def connexion(uri, user, pwd):
-    return GraphDatabase.driver(uri, auth=(user, pwd))
+@st.cache_data(ttl=600, show_spinner="Lecture de la base Neo4j…")
+def lire_neo4j(uri, user, pwd):
+    """Lit les données dans Neo4j. Lève une erreur si la base ne répond pas."""
+    drv = GraphDatabase.driver(uri, auth=(user, pwd), connection_timeout=5,
+                               connection_acquisition_timeout=5,
+                               max_transaction_retry_time=1)
+    try:
+        res = {nom: [r.data() for r in drv.execute_query(q).records]
+               for nom, q in REQUETES.items()}
+    finally:
+        drv.close()
+    if not res["navire"]:
+        raise RuntimeError("Base vide ou mauvaise instance")
+    return res
 
-driver = connexion(uri.strip(), user.strip(), pwd.strip())
+def lire_copie():
+    """Copie des données exportée depuis Neo4j (neo4j_snapshot.json)."""
+    try:
+        with open("neo4j_snapshot.json", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
 
-def requete(q):
-    return pd.DataFrame([r.data() for r in driver.execute_query(q).records])
+# Neo4j en direct si possible, sinon copie exportée de Neo4j
+donnees, source, raison = None, "copie", "sans_identifiants"
+if uri and user and pwd:
+    cle = hash((uri, user, pwd))
+    ko = st.session_state.get("ko")
+    if ko and ko[0] == cle and ko[1] > time.time():
+        raison = "panne"
+    else:
+        try:
+            donnees = lire_neo4j(uri.strip(), user.strip(), pwd.strip())
+            source = "direct"
+        except Exception:
+            st.session_state["ko"] = (cle, time.time() + 60)
+            raison = "panne"
+if donnees is None:
+    donnees = lire_copie()
+    if donnees is None:
+        st.info("Ouvre « Connexion Neo4j » dans le panneau de gauche et saisis tes identifiants.")
+        st.stop()
+
+if source == "direct":
+    st.caption("🟢 Données lues en direct dans Neo4j.")
+elif raison == "panne":
+    st.info("Neo4j ne répond pas pour le moment (l'instance gratuite est probablement en pause). "
+            f"Les données affichées viennent de la copie exportée de Neo4j le {donnees.get('date_export', '?')}.")
+else:
+    st.info("Mode copie : données exportées de Neo4j le "
+            f"{donnees.get('date_export', '?')}. Saisis tes identifiants pour lire Neo4j en direct.")
 
 legs = pd.read_csv("legs.csv")
 plans = pd.read_csv("plans.csv")
 scen = pd.read_csv("scenarios.csv")
 
-navire = requete("MATCH (s:Ship) RETURN properties(s) AS p").p.iloc[0]
+navire = donnees["navire"][0]["p"]
 navire = {k: navire[k] for k in ["name", "imo", "class", "length_m", "beam_m", "draft_m",
           "gross_tonnage", "passengers", "v_service_kn", "v_max_kn"] if k in navire}
-ports = requete("MATCH (p:Port) RETURN p.titre AS nom, p.lat AS lat, p.lon AS lon")
-zones = requete("""MATCH (z:WeatherZone) RETURN z.titre AS zone, z.lat AS lat,
-                   z.lon AS lon, z.vague_max AS vague, z.vent_max AS vent""")
-regles = requete("""MATCH (l:Leg)-[:SUBJECT_TO]->(r:Regulation)
-                    RETURN l.titre AS troncon, r.titre AS regle ORDER BY troncon""")
+ports = pd.DataFrame(donnees["ports"])
+zones = pd.DataFrame(donnees["zones"])
+regles = pd.DataFrame(donnees["regles"])
+noeuds = pd.DataFrame(donnees["noeuds"])
+relations = pd.DataFrame(donnees["relations"])
 
 # ---------- Fenêtre « graphe de connaissances » ----------
 @st.dialog("Le graphe de connaissances", width="large")
 def fenetre_graphe():
-    onglet1, onglet2, onglet3 = st.tabs(["Schéma", "Contenu en direct", "Requêtes Cypher"])
+    onglet1, onglet2, onglet3 = st.tabs(["Schéma", "Contenu de la base", "Requêtes Cypher"])
     with onglet1:
         st.image("graphe_neo4j.png", caption="Graphe Neo4j de la croisière : ports, tronçons, zones météo, règlements, route et navire")
         st.markdown("""
@@ -117,8 +169,6 @@ def fenetre_graphe():
 - **Rouge** : le navire
 """)
     with onglet2:
-        noeuds = requete("MATCH (n) RETURN labels(n)[0] AS type, count(n) AS nombre ORDER BY nombre DESC")
-        relations = requete("MATCH ()-[r]->() RETURN type(r) AS relation, count(r) AS nombre ORDER BY nombre DESC")
         k1, k2 = st.columns(2)
         k1.metric("Nœuds", int(noeuds.nombre.sum()))
         k2.metric("Relations", int(relations.nombre.sum()))
