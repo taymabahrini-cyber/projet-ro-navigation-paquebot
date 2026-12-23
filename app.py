@@ -1,4 +1,5 @@
 import ast
+import html
 import folium
 import pandas as pd
 import streamlit as st
@@ -35,8 +36,14 @@ html, body, [class*="css"], .stMarkdown, p, label { font-family: 'Poppins', sans
 h2, h3 { color: #0b3c5d; border-left: 6px solid #1d8fa8; padding-left: 12px; margin-top: 1.2rem; }
 
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #06233d, #0b3c5d); }
-[data-testid="stSidebar"] h2, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p { color: #e8f6fa; }
-[data-testid="stSidebar"] [data-testid="stAlert"] * { color: #0b3c5d !important; }
+[data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] p { color: #e8f6fa; }
+[data-testid="stSidebar"] h3 { font-size: 1.15rem; margin-top: .6rem; }
+
+.fiche { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom: 8px; }
+.fiche td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.18); color: #e8f6fa; }
+.fiche td:first-child { color: #8fd3e3; }
+.fiche td:last-child { text-align: right; font-weight: 600; }
 
 [data-testid="stAlert"] { border-radius: 12px; }
 iframe, [data-testid="stDataFrame"] { border-radius: 14px; }
@@ -51,6 +58,8 @@ iframe, [data-testid="stDataFrame"] { border-radius: 14px; }
   <span class="badge">Optimisation NetworkX</span>
 </div>
 """, unsafe_allow_html=True)
+
+# Identifiants : dans les « secrets » en ligne, à saisir à la main en local
 try:
     uri = st.secrets["neo4j"]["uri"]
     user = st.secrets["neo4j"]["user"]
@@ -60,17 +69,15 @@ except Exception:
     uri = user = pwd = ""
     auto = False
 
-with st.sidebar:
-    st.header("Connexion Neo4j")
-    if auto:
-        st.success("Connecté à la base Neo4j de l'application.")
-    else:
-        uri = st.text_input("URI")
-        user = st.text_input("Utilisateur")
-        pwd = st.text_input("Mot de passe", type="password")
+if not auto:
+    rempli = all(st.session_state.get(k) for k in ("uri", "user", "pwd"))
+    with st.sidebar.expander("🔌 Connexion Neo4j (test local)", expanded=not rempli):
+        uri = st.text_input("URI", key="uri")
+        user = st.text_input("Utilisateur", key="user")
+        pwd = st.text_input("Mot de passe", type="password", key="pwd")
 
 if not (uri and user and pwd):
-    st.info("Saisis tes identifiants Neo4j dans le panneau de gauche.")
+    st.info("Ouvre « Connexion Neo4j » dans le panneau de gauche et saisis tes identifiants.")
     st.stop()
 
 @st.cache_resource
@@ -95,6 +102,58 @@ zones = requete("""MATCH (z:WeatherZone) RETURN z.titre AS zone, z.lat AS lat,
 regles = requete("""MATCH (l:Leg)-[:SUBJECT_TO]->(r:Regulation)
                     RETURN l.titre AS troncon, r.titre AS regle ORDER BY troncon""")
 
+# ---------- Fenêtre « graphe de connaissances » ----------
+@st.dialog("Le graphe de connaissances", width="large")
+def fenetre_graphe():
+    onglet1, onglet2, onglet3 = st.tabs(["Schéma", "Contenu en direct", "Requêtes Cypher"])
+    with onglet1:
+        st.image("graphe_neo4j.png", caption="Graphe Neo4j de la croisière : ports, tronçons, zones météo, règlements, route et navire")
+        st.markdown("""
+- **Violet** : les ports
+- **Jaune** : les tronçons L1 à L5
+- **Bleu clair** : les zones météo
+- **Orange** : les réglementations (limite soufre ECA, quotas CO₂ EU ETS)
+- **Turquoise** : la croisière (route)
+- **Rouge** : le navire
+""")
+    with onglet2:
+        noeuds = requete("MATCH (n) RETURN labels(n)[0] AS type, count(n) AS nombre ORDER BY nombre DESC")
+        relations = requete("MATCH ()-[r]->() RETURN type(r) AS relation, count(r) AS nombre ORDER BY nombre DESC")
+        k1, k2 = st.columns(2)
+        k1.metric("Nœuds", int(noeuds.nombre.sum()))
+        k2.metric("Relations", int(relations.nombre.sum()))
+        col_n, col_r = st.columns(2)
+        col_n.caption("Nœuds par type")
+        col_n.dataframe(noeuds, hide_index=True)
+        col_r.caption("Relations par type")
+        col_r.dataframe(relations, hide_index=True)
+    with onglet3:
+        st.code("""MATCH (s:Ship) RETURN properties(s) AS p
+
+MATCH (p:Port) RETURN p.titre AS nom, p.lat AS lat, p.lon AS lon
+
+MATCH (z:WeatherZone) RETURN z.titre AS zone, z.lat AS lat, z.lon AS lon,
+       z.vague_max AS vague, z.vent_max AS vent
+
+MATCH (l:Leg)-[:SUBJECT_TO]->(r:Regulation)
+RETURN l.titre AS troncon, r.titre AS regle ORDER BY troncon""", language="sql")
+
+# ---------- Barre latérale : fiche navire + graphe ----------
+NOMS = {"name": "Nom", "imo": "IMO", "class": "Classe", "length_m": "Longueur (m)",
+        "beam_m": "Largeur (m)", "draft_m": "Tirant d'eau (m)", "gross_tonnage": "Jauge brute",
+        "passengers": "Passagers", "v_service_kn": "Vitesse de service (kn)",
+        "v_max_kn": "Vitesse max (kn)"}
+fiche = "".join(f"<tr><td>{NOMS.get(k, k)}</td><td>{html.escape(str(v))}</td></tr>"
+                for k, v in navire.items())
+with st.sidebar:
+    st.markdown("### 🚢 Fiche navire")
+    st.markdown(f'<table class="fiche">{fiche}</table>', unsafe_allow_html=True)
+    st.markdown("### 🕸️ Graphe de connaissances")
+    st.image("graphe_neo4j.png")
+    if st.button("🔍 Agrandir et explorer le graphe"):
+        fenetre_graphe()
+
+# ---------- Page principale ----------
 choix = st.selectbox("Scénario", scen.scenario)
 s = scen[scen.scenario == choix].iloc[0]
 c = st.columns(4)
@@ -119,8 +178,6 @@ with gauche:
             tooltip=f"{z.zone} : vagues {z.vague} m, vent {z.vent} kn").add_to(carte)
     components.html(carte.get_root().render(), height=500)
 with droite:
-    st.subheader("Fiche navire")
-    st.table(pd.Series(navire, name="valeur").astype(str))
     st.subheader("Alertes météo")
     alertes = zones[(zones.vague > 2) | (zones.vent > 25)]
     for z in alertes.itertuples():
